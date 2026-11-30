@@ -19,17 +19,23 @@ interface BotanicalAudioDao {
   @Query("SELECT uri FROM tracks")
   suspend fun getAllTrackUris(): List<String>
 
+  @Query("SELECT * FROM tracks ORDER BY id ASC")
+  suspend fun getAllTracksSnapshot(): List<TrackEntity>
+
   @Query("SELECT * FROM tracks WHERE durationMs > :minDurationMs")
   suspend fun getTracksLongerThan(minDurationMs: Long): List<TrackEntity>
 
   @Query("SELECT * FROM tracks WHERE uri = :uri LIMIT 1")
   suspend fun getTrackByUri(uri: String): TrackEntity?
 
-  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  @Insert(onConflict = OnConflictStrategy.IGNORE)
   suspend fun insertTrack(track: TrackEntity): Long
 
-  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  @Insert(onConflict = OnConflictStrategy.IGNORE)
   suspend fun insertTracks(tracks: List<TrackEntity>): List<Long>
+
+  @Update
+  suspend fun updateTrack(track: TrackEntity)
 
   @Query("UPDATE tracks SET isFavorite = NOT isFavorite WHERE id = :trackId")
   suspend fun toggleFavorite(trackId: Long)
@@ -67,6 +73,35 @@ interface BotanicalAudioDao {
 
   @Query("DELETE FROM tracks WHERE id = :trackId")
   suspend fun deleteTrack(trackId: Long)
+
+  @Query("DELETE FROM tracks WHERE id IN (:trackIds)")
+  suspend fun deleteTracksByIds(trackIds: List<Long>)
+
+  @Query("DELETE FROM tracks WHERE isBundled = 1")
+  suspend fun deleteBundledTracks()
+
+  @Query("SELECT * FROM playlist_track_cross_ref WHERE trackId = :trackId")
+  suspend fun getPlaylistRefsForTrack(trackId: Long): List<PlaylistTrackCrossRef>
+
+  @Transaction
+  suspend fun mergeDuplicateTracks(winner: TrackEntity, loserIds: List<Long>) {
+    if (loserIds.isEmpty()) return
+    for (loserId in loserIds) {
+      val refs = getPlaylistRefsForTrack(loserId)
+      for (ref in refs) {
+        insertPlaylistCrossRef(
+          PlaylistTrackCrossRef(
+            playlistId = ref.playlistId,
+            trackId = winner.id,
+            position = ref.position,
+          )
+        )
+        touchPlaylist(ref.playlistId)
+      }
+    }
+    deleteTracksByIds(loserIds)
+    updateTrack(winner)
+  }
 
   @Transaction
   @Query("SELECT * FROM playlists ORDER BY updatedAt DESC")

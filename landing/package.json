@@ -1,0 +1,21 @@
+{
+  "name": "flora-landing",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Landing page oficial de Flora — Reproductor Musical Botánico para Android, construida con Astro.",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.8.2"
+  }
+}

@@ -558,4 +558,318 @@ class ExampleRobolectricTest {
     assertEquals(8, com.example.ui.components.calculateInSampleSize(1200, 1200, 128, 128))
     assertEquals(2, com.example.ui.components.calculateInSampleSize(600, 600, 192, 192))
   }
+
+  @Test
+  fun `initializeLibraryIfNeeded respects BuildConfig INCLUDE_SEED_MUSIC flag`() = runTest {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val db = Room.inMemoryDatabaseBuilder(context, BotanicalAudioDatabase::class.java)
+      .allowMainThreadQueries()
+      .build()
+    val dao = db.audioDao()
+    val repository = com.example.data.repository.MusicRepository(context, dao)
+    val audioDir = java.io.File(context.filesDir, "botanical_audio")
+    audioDir.deleteRecursively()
+
+    repository.initializeLibraryIfNeeded()
+
+    if (BuildConfig.INCLUDE_SEED_MUSIC) {
+      assertEquals(8, dao.getTrackCount())
+      assertTrue(audioDir.exists() && (audioDir.listFiles()?.isNotEmpty() == true))
+    } else {
+      assertEquals(0, dao.getTrackCount())
+      assertTrue(!audioDir.exists() || audioDir.listFiles().isNullOrEmpty())
+    }
+
+    audioDir.deleteRecursively()
+    db.close()
+  }
+
+  @Test
+  fun `selectDominantAudioFolder deduplicates identical files exposed by SAF, MediaStore, and File`() {
+    val candidates = listOf(
+      ScannedAudioCandidate(
+        uri = "content://com.android.externalstorage.documents/tree/primary%3AMusic/document/primary%3AMusic%2FBosque%2FSendero.flac",
+        displayName = "Sendero",
+        folderName = "Bosque",
+        folderKey = "content://tree#Bosque",
+        durationMs = 195_000L,
+        fileNameWithExt = "Sendero.flac",
+        sizeBytes = 12_400_000L,
+        relativePath = "music/bosque/sendero.flac",
+      ),
+      ScannedAudioCandidate(
+        uri = "content://media/external/audio/media/501",
+        displayName = "Sendero",
+        folderName = "Bosque",
+        folderKey = "Music/Bosque/",
+        durationMs = 195_000L,
+        title = "Sendero del Valle",
+        artist = "Flora",
+        album = "Bosque",
+        hasCompleteMediaStoreMetadata = true,
+        fileNameWithExt = "Sendero.flac",
+        sizeBytes = 12_400_000L,
+        relativePath = "music/bosque/sendero.flac",
+      ),
+      ScannedAudioCandidate(
+        uri = "file:///storage/emulated/0/Music/Bosque/Sendero.flac",
+        displayName = "Sendero",
+        folderName = "Bosque",
+        folderKey = "/storage/emulated/0/Music/Bosque",
+        durationMs = 195_000L,
+        fileNameWithExt = "Sendero.flac",
+        sizeBytes = 12_400_000L,
+        relativePath = "music/bosque/sendero.flac",
+      ),
+    )
+
+    val result = AudioFolderScanner.selectDominantAudioFolder(candidates)
+    assertEquals(1, result.totalFilesScanned)
+    assertEquals(1, result.allFolders.size)
+    assertEquals(1, result.winningFolder?.qualifyingCount)
+    assertEquals("content://media/external/audio/media/501", result.winningFolder?.qualifyingTracks?.first()?.uri)
+  }
+
+  @Test
+  fun `TrackDuplicateIndex blocks duplicates across MediaStore, MediaDocuments, SAF, and legacy metadata without false positives`() {
+    val existing = listOf(
+      TrackEntity(
+        id = 1L,
+        uri = "content://media/external/audio/media/42",
+        title = "Brisa Andina",
+        artist = "Taller Umbría",
+        album = "Cordillera",
+        genre = "Folk",
+        durationMs = 180_000L,
+        bitrateKbps = 320,
+        sampleRateHz = 44100,
+        codec = "MP3",
+        coverPath = null,
+        speciesId = BotanicalSpeciesId.TIGER_LILY.id,
+      ),
+      TrackEntity(
+        id = 2L,
+        uri = "content://com.android.externalstorage.documents/tree/primary%3AMusic/document/primary%3AMusic%2FNocturno.flac",
+        title = "Nocturno",
+        artist = "Artista Local",
+        album = "Music",
+        genre = "Acústico",
+        durationMs = 210_000L,
+        bitrateKbps = 900,
+        sampleRateHz = 44100,
+        codec = "FLAC",
+        coverPath = null,
+        speciesId = BotanicalSpeciesId.TIGER_LILY.id,
+        sourceFolder = "Music",
+      ),
+    )
+    val index = com.example.audio.TrackDuplicateIndex(existing)
+
+    // Same MediaStore ID via picker documents provider
+    assertTrue(
+      index.containsCandidate(
+        ScannedAudioCandidate(
+          uri = "content://com.android.providers.media.documents/document/audio%3A42",
+          displayName = "Brisa",
+          folderName = "Importación Manual",
+          folderKey = "manual://picker",
+          durationMs = 180_000L,
+        ),
+        "Importación Manual"
+      )
+    )
+
+    // Legacy beta SAF track scanned again via MediaStore with new URI
+    assertTrue(
+      index.containsCandidate(
+        ScannedAudioCandidate(
+          uri = "content://media/external/audio/media/999",
+          displayName = "Nocturno",
+          folderName = "Music",
+          folderKey = "Music/",
+          durationMs = 210_200L,
+          fileNameWithExt = "Nocturno.flac",
+          relativePath = "music/nocturno.flac",
+        ),
+        "Music"
+      )
+    )
+
+    // Genuinely distinct track with same album & artist but different title & duration must NOT be blocked
+    assertTrue(
+      !index.containsCandidate(
+        ScannedAudioCandidate(
+          uri = "content://media/external/audio/media/777",
+          displayName = "Amanecer",
+          folderName = "Cordillera",
+          folderKey = "Music/Cordillera/",
+          durationMs = 245_000L,
+          title = "Amanecer",
+          artist = "Taller Umbría",
+          album = "Cordillera",
+          hasCompleteMediaStoreMetadata = true,
+          fileNameWithExt = "Amanecer.mp3",
+          relativePath = "music/cordillera/amanecer.mp3",
+        ),
+        "Cordillera"
+      )
+    )
+  }
+
+  @Test
+  fun `deduplicateExistingTracks merges beta cross-URI duplicates while preserving favorites, playCount, and playlists`() = runTest {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val db = Room.inMemoryDatabaseBuilder(context, BotanicalAudioDatabase::class.java)
+      .allowMainThreadQueries()
+      .build()
+    val dao = db.audioDao()
+    val repository = com.example.data.repository.MusicRepository(context, dao)
+
+    val insertedIds = dao.insertTracks(
+      listOf(
+        TrackEntity(
+          uri = "content://com.android.externalstorage.documents/tree/primary%3AMusic/document/primary%3AMusic%2FSendero.mp3",
+          title = "Sendero",
+          artist = "Flora",
+          album = "Bosque",
+          genre = "Folk",
+          durationMs = 185_000L,
+          bitrateKbps = 320,
+          sampleRateHz = 44100,
+          codec = "MP3",
+          coverPath = null,
+          speciesId = BotanicalSpeciesId.TIGER_LILY.id,
+          playCount = 2,
+          isFavorite = true,
+          lyrics = "[00:01.00] En el bosque",
+        ),
+        TrackEntity(
+          uri = "content://media/external/audio/media/88",
+          title = "Sendero",
+          artist = "Flora",
+          album = "Bosque",
+          genre = "Folk",
+          durationMs = 185_000L,
+          bitrateKbps = 320,
+          sampleRateHz = 44100,
+          codec = "MP3",
+          coverPath = null,
+          speciesId = BotanicalSpeciesId.TIGER_LILY.id,
+          playCount = 3,
+          isFavorite = false,
+        ),
+      )
+    )
+    assertEquals(2, insertedIds.size)
+    assertTrue(insertedIds.all { it > 0L })
+
+    val playlistId = dao.insertPlaylist(
+      PlaylistEntity(name = "Favoritas", description = "Prueba", speciesMotif = BotanicalSpeciesId.FERN.id)
+    )
+    // Playlist referenced the first (loser) track ID
+    dao.addTrackToPlaylist(playlistId, insertedIds[0])
+
+    // Re-inserting exact same URI must be safely ignored without wiping playlist links
+    val ignoredId = dao.insertTrack(
+      TrackEntity(
+        uri = "content://media/external/audio/media/88",
+        title = "Sendero",
+        artist = "Flora",
+        album = "Bosque",
+        genre = "Folk",
+        durationMs = 185_000L,
+        bitrateKbps = 320,
+        sampleRateHz = 44100,
+        codec = "MP3",
+        coverPath = null,
+        speciesId = BotanicalSpeciesId.TIGER_LILY.id,
+      )
+    )
+    assertEquals(-1L, ignoredId)
+
+    val remapped = repository.deduplicateExistingTracks()
+    assertEquals(1, remapped.size)
+    assertEquals(insertedIds[1], remapped[insertedIds[0]])
+
+    val remaining = dao.observeAllTracks().first()
+    assertEquals(1, remaining.size)
+    val merged = remaining.first()
+    assertEquals(5, merged.playCount)
+    assertTrue(merged.isFavorite)
+    assertEquals("[00:01.00] En el bosque", merged.lyrics)
+
+    val playlist = dao.observePlaylistsWithTracks().first().first().toDomain()
+    assertEquals(1, playlist.tracks.size)
+    assertEquals(merged.id, playlist.tracks.first().id)
+
+    db.close()
+  }
+
+  @Test
+  fun `TrackEntity unique filePath index blocks inserting same physical file under different URIs`() = runTest {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val db = Room.inMemoryDatabaseBuilder(context, BotanicalAudioDatabase::class.java)
+      .allowMainThreadQueries()
+      .build()
+    val dao = db.audioDao()
+
+    val firstId = dao.insertTrack(
+      TrackEntity(
+        uri = "content://com.android.externalstorage.documents/tree/primary%3AMusic/document/primary%3AMusic%2FBosque%2FSendero.flac",
+        title = "Sendero",
+        artist = "Flora",
+        album = "Bosque",
+        genre = "Folk",
+        durationMs = 185_000L,
+        bitrateKbps = 900,
+        sampleRateHz = 44100,
+        codec = "FLAC",
+        coverPath = null,
+        speciesId = BotanicalSpeciesId.TIGER_LILY.id,
+      )
+    )
+    assertTrue(firstId > 0L)
+
+    // Different URI (MediaStore), same canonical filePath -> rejected by Room unique index on filePath
+    val duplicateByFilePathId = dao.insertTrack(
+      TrackEntity(
+        uri = "content://media/external/audio/media/901",
+        title = "Sendero",
+        artist = "Flora",
+        album = "Bosque",
+        genre = "Folk",
+        durationMs = 185_000L,
+        bitrateKbps = 900,
+        sampleRateHz = 44100,
+        codec = "FLAC",
+        coverPath = null,
+        speciesId = BotanicalSpeciesId.TIGER_LILY.id,
+        relativePath = "Music/Bosque/Sendero.flac",
+      )
+    )
+    assertEquals(-1L, duplicateByFilePathId)
+    assertEquals(1, dao.getTrackCount())
+
+    // Distinct file -> allowed
+    val distinctId = dao.insertTrack(
+      TrackEntity(
+        uri = "content://media/external/audio/media/902",
+        title = "Orquídea",
+        artist = "Flora",
+        album = "Bosque",
+        genre = "Folk",
+        durationMs = 200_000L,
+        bitrateKbps = 900,
+        sampleRateHz = 44100,
+        codec = "FLAC",
+        coverPath = null,
+        speciesId = BotanicalSpeciesId.LAVENDER.id,
+        relativePath = "Music/Bosque/Orquidea.flac",
+      )
+    )
+    assertTrue(distinctId > 0L)
+    assertEquals(2, dao.getTrackCount())
+
+    db.close()
+  }
 }

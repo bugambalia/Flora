@@ -401,10 +401,10 @@ class HerbariumViewModel(application: Application) : AndroidViewModel(applicatio
 
   init {
     viewModelScope.launch {
-      repository.initializeLibraryIfNeeded()
+      val remappedTrackIds = repository.initializeLibraryIfNeeded()
       isInitialized.value = true
       refreshCoverCacheSize()
-      restoreLastPlaybackSession()
+      restoreLastPlaybackSession(remappedTrackIds)
       delay(1800L)
       if (prefsRepo.shouldRunAutoScan()) {
         BotanicalLibraryScanService.startScan(app)
@@ -539,7 +539,7 @@ class HerbariumViewModel(application: Application) : AndroidViewModel(applicatio
     }
   }
 
-  private suspend fun restoreLastPlaybackSession() {
+  private suspend fun restoreLastPlaybackSession(remappedTrackIds: Map<Long, Long> = emptyMap()) {
     if (sessionRestored || playbackController.playbackState.value.currentTrack != null) return
     sessionRestored = true
     val saved = prefsRepo.loadSavedPlaybackSession()
@@ -548,7 +548,9 @@ class HerbariumViewModel(application: Application) : AndroidViewModel(applicatio
     val allTracks = repository.tracksFlow.first()
     if (allTracks.isEmpty()) return
     val byId = allTracks.associateBy { it.id }
-    val restoredQueue = saved.queueTrackIds.mapNotNull { byId[it] }
+    val restoredQueue = saved.queueTrackIds
+      .mapNotNull { id -> byId[remappedTrackIds[id] ?: id] }
+      .distinctBy { it.id }
     if (restoredQueue.isEmpty()) return
 
     val safeIdx = saved.currentIndex.coerceIn(0, restoredQueue.lastIndex)

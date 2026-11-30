@@ -1,0 +1,446 @@
+---
+import { EQ_FREQUENCIES, EQ_PRESETS, EQ_STEM_SPECIES } from '../data/flora';
+---
+
+<section id="ecualizador" class="section-block">
+  <div class="container">
+    <div class="plate eq-showcase-plate">
+      <div class="eq-layout">
+        <div class="eq-copy">
+          <span class="eyebrow">LÁMINA III · ECUALIZADOR VISUAL DE TALLOS</span>
+          <h2 class="section-title">Esculpe cada frecuencia como un jardín vivo</h2>
+          <p class="section-subtitle">
+            En lugar de barras frías, Flora representa tus cinco bandas acústicas (<code>60 Hz</code> a <code>14 kHz</code>) como tallos de especies
+            botánicas que crecen y oscilan según la ganancia aplicada, acompañados de <strong>Bass Boost</strong> y <strong>Virtualizer</strong>.
+          </p>
+
+          <div class="preset-section">
+            <span class="kicker-sage">Perfiles preestablecidos de Flora</span>
+            <div class="preset-grid" role="group" aria-label="Perfiles del ecualizador botánico">
+              {EQ_PRESETS.map((preset, idx) => (
+                <button
+                  type="button"
+                  class:list={['preset-btn', { active: idx === 0 }]}
+                  data-eq-preset={preset.id}
+                  data-bands={JSON.stringify(preset.bands)}
+                  data-bass={preset.bassBoost}
+                  data-virt={preset.virtualizer}
+                  data-subtitle={preset.subtitle}
+                >
+                  <span class="preset-name font-editorial">{preset.label}</span>
+                  <span class="preset-sub">{preset.subtitle}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="eq-meters">
+            <div class="meter-card card-specimen">
+              <div class="meter-head">
+                <span class="kicker-sage">BASS BOOST</span>
+                <span class="mono meter-val" id="eq-bass-value">26 %</span>
+              </div>
+              <div class="meter-track" aria-hidden="true">
+                <div class="meter-fill" id="eq-bass-fill" style="transform: scaleX(0.26)"></div>
+              </div>
+            </div>
+
+            <div class="meter-card card-specimen">
+              <div class="meter-head">
+                <span class="kicker-sage">VIRTUALIZER</span>
+                <span class="mono meter-val" id="eq-virt-value">22 %</span>
+              </div>
+              <div class="meter-track" aria-hidden="true">
+                <div class="meter-fill" id="eq-virt-fill" style="transform: scaleX(0.22)"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="eq-board dark-surface" aria-label="Simulador interactivo del ecualizador botánico de Flora">
+          <div class="eq-board-head">
+            <div>
+              <span class="eq-board-kicker">MESA DE TALLOS · 5 BANDAS</span>
+              <p class="eq-board-subtitle font-editorial" id="eq-active-subtitle">Curva acústica libre</p>
+            </div>
+            <span class="eq-active-pill mono">ACTIVO</span>
+          </div>
+
+          <div class="eq-stems-stage">
+            {EQ_FREQUENCIES.map((freq, idx) => {
+              const initialVal = EQ_PRESETS[0].bands[idx];
+              const pct = ((initialVal + 1000) / 2000) * 100;
+              return (
+                <div class="stem-col">
+                  <span class="stem-db mono" data-stem-db={idx}>
+                    {initialVal >= 0 ? `+${(initialVal / 100).toFixed(1)}` : (initialVal / 100).toFixed(1)} dB
+                  </span>
+
+                  <div class="stem-visual-box">
+                    <div class="stem-guide" aria-hidden="true"></div>
+                    <div class="stem-stalk" data-stem-stalk={idx} style={`height: ${Math.max(18, pct)}%;`}>
+                      <span class="stem-blossom" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M12 2c2.2 3.1 4 5.5 4 8a4 4 0 1 1-8 0c0-2.5 1.8-4.9 4-8Z" />
+                          <circle cx="12" cy="11" r="2" fill="#204235" />
+                        </svg>
+                      </span>
+                      <span class="stem-leaf left" aria-hidden="true"></span>
+                      <span class="stem-leaf right" aria-hidden="true"></span>
+                    </div>
+
+                    <input
+                      type="range"
+                      min="-1000"
+                      max="1000"
+                      step="20"
+                      value={initialVal}
+                      class="stem-slider"
+                      data-stem-slider={idx}
+                      aria-label={`Banda de ${freq} (${EQ_STEM_SPECIES[idx]})`}
+                    />
+                  </div>
+
+                  <span class="stem-freq mono">{freq}</span>
+                  <span class="stem-species">{EQ_STEM_SPECIES[idx]}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .eq-showcase-plate {
+    padding: clamp(22px, 4vw, 38px);
+  }
+
+  .eq-layout {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: clamp(24px, 4vw, 40px);
+    align-items: center;
+  }
+
+  .eq-copy code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--code-bg);
+  }
+
+  .preset-section {
+    margin-top: 22px;
+  }
+
+  .preset-grid {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+  }
+
+  .preset-btn {
+    text-align: left;
+    min-height: 54px;
+    padding: 9px 12px;
+    border-radius: 3px 14px 3px 14px;
+    border: 1px solid color-mix(in srgb, var(--border-ink) 45%, transparent);
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+
+  .preset-btn:hover {
+    background: var(--sage-light);
+  }
+
+  .preset-btn.active {
+    background: var(--terracotta);
+    border-color: var(--terracotta);
+    color: var(--cream);
+  }
+
+  .preset-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .preset-sub {
+    font-size: 0.74rem;
+    opacity: 0.85;
+    line-height: 1.25;
+  }
+
+  .eq-meters {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .meter-card {
+    padding: 12px 14px;
+    background: var(--paper);
+  }
+
+  .meter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .meter-val {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--terracotta);
+  }
+
+  .meter-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--sage-light);
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    width: 100%;
+    height: 100%;
+    background: var(--forest);
+    transform-origin: left center;
+    transition: transform 220ms ease;
+  }
+
+  html[data-theme='dark'] .meter-fill {
+    background: var(--gold);
+  }
+
+  /* Dark Forest EQ Board */
+  .eq-board {
+    background: linear-gradient(155deg, #204235 0%, #13251d 100%);
+    color: #fffaf0;
+    border: 1.5px solid var(--gold);
+    border-radius: 4px 24px 4px 24px;
+    box-shadow: 6px 8px 0 var(--shadow-paper);
+    padding: 22px;
+  }
+
+  .eq-board-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(230, 198, 120, 0.25);
+  }
+
+  .eq-board-kicker {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: #e6c678;
+  }
+
+  .eq-board-subtitle {
+    margin: 4px 0 0;
+    font-style: italic;
+    font-size: 1rem;
+    color: #f3ebda;
+  }
+
+  .eq-active-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 3px 10px 3px 10px;
+    background: rgba(230, 198, 120, 0.16);
+    border: 1px solid #e6c678;
+    color: #e6c678;
+  }
+
+  .eq-stems-stage {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .stem-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stem-db {
+    font-size: 0.7rem;
+    color: #e6c678;
+  }
+
+  .stem-visual-box {
+    position: relative;
+    width: 100%;
+    height: 190px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(16, 34, 27, 0.55);
+    border: 1px solid rgba(230, 198, 120, 0.22);
+    border-radius: 3px 14px 3px 14px;
+    padding: 12px 6px 0;
+    overflow: hidden;
+  }
+
+  .stem-guide {
+    position: absolute;
+    left: 15%;
+    right: 15%;
+    top: 50%;
+    border-top: 1px dashed rgba(230, 198, 120, 0.26);
+    pointer-events: none;
+  }
+
+  .stem-stalk {
+    position: relative;
+    width: 4px;
+    min-height: 28px;
+    max-height: 164px;
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, #e6c678 0%, #6d9c76 100%);
+    transition: height 180ms ease;
+    pointer-events: none;
+  }
+
+  .stem-blossom {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #e6c678;
+    display: inline-flex;
+  }
+
+  .stem-leaf {
+    position: absolute;
+    width: 12px;
+    height: 7px;
+    background: #8fb88f;
+    border-radius: 10px 0 10px 0;
+  }
+
+  .stem-leaf.left {
+    top: 38%;
+    right: 4px;
+    transform: rotate(-18deg);
+  }
+
+  .stem-leaf.right {
+    top: 62%;
+    left: 4px;
+    border-radius: 0 10px 0 10px;
+    transform: rotate(18deg);
+  }
+
+  .stem-slider {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ns-resize;
+    writing-mode: vertical-lr;
+    direction: rtl;
+  }
+
+  .stem-freq {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #fffaf0;
+  }
+
+  .stem-species {
+    font-size: 0.68rem;
+    color: #c2d1c5;
+  }
+
+  @media (max-width: 960px) {
+    .eq-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const presetBtns = document.querySelectorAll('[data-eq-preset]');
+    const sliders = document.querySelectorAll('[data-stem-slider]');
+    const subtitleEl = document.getElementById('eq-active-subtitle');
+    const bassValEl = document.getElementById('eq-bass-value');
+    const bassFillEl = document.getElementById('eq-bass-fill');
+    const virtValEl = document.getElementById('eq-virt-value');
+    const virtFillEl = document.getElementById('eq-virt-fill');
+
+    function updateStem(index, rawVal) {
+      const val = Number(rawVal);
+      const pct = Math.max(16, Math.min(92, ((val + 1000) / 2000) * 86 + 10));
+      const stalk = document.querySelector(`[data-stem-stalk="${index}"]`);
+      const dbEl = document.querySelector(`[data-stem-db="${index}"]`);
+      if (stalk) stalk.style.height = `${pct}%`;
+      if (dbEl) {
+        const db = (val / 100).toFixed(1);
+        dbEl.textContent = `${val >= 0 ? '+' : ''}${db} dB`;
+      }
+    }
+
+    function updateEffects(bass, virt) {
+      const bassPct = Math.round((bass / 1000) * 100);
+      const virtPct = Math.round((virt / 1000) * 100);
+      if (bassValEl) bassValEl.textContent = `${bassPct} %`;
+      if (bassFillEl) bassFillEl.style.transform = `scaleX(${Math.max(0.05, bassPct / 100)})`;
+      if (virtValEl) virtValEl.textContent = `${virtPct} %`;
+      if (virtFillEl) virtFillEl.style.transform = `scaleX(${Math.max(0.05, virtPct / 100)})`;
+    }
+
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        presetBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const bands = JSON.parse(btn.getAttribute('data-bands') || '[]');
+        const bass = Number(btn.getAttribute('data-bass') || 260);
+        const virt = Number(btn.getAttribute('data-virt') || 220);
+        const sub = btn.getAttribute('data-subtitle') || '';
+
+        bands.forEach((val, idx) => {
+          const slider = document.querySelector(`[data-stem-slider="${idx}"]`);
+          if (slider) slider.value = String(val);
+          updateStem(idx, val);
+        });
+        updateEffects(bass, virt);
+        if (subtitleEl) subtitleEl.textContent = sub;
+      });
+    });
+
+    sliders.forEach((slider) => {
+      slider.addEventListener('input', (e) => {
+        const target = e.target;
+        const idx = target.getAttribute('data-stem-slider');
+        updateStem(idx, target.value);
+        presetBtns.forEach((b) => b.classList.remove('active'));
+        const customBtn = document.querySelector('[data-eq-preset="custom"]');
+        if (customBtn) customBtn.classList.add('active');
+        if (subtitleEl) subtitleEl.textContent = 'Curva acústica personalizada';
+      });
+    });
+  })();
+</script>

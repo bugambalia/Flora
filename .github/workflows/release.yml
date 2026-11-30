@@ -7,9 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'Version label for manual artifact (e.g. v1.0)'
-        required: false
+        description: 'Version label (e.g. v1.0 or v1.1)'
+        required: true
         default: 'v1.0'
+      publish_release:
+        description: 'Create and publish GitHub Release?'
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -29,9 +34,11 @@ jobs:
           if [[ "${{ github.ref }}" == refs/tags/* ]]; then
             echo "version=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
             echo "is_tag=true" >> "$GITHUB_OUTPUT"
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
           else
             echo "version=${{ inputs.release_version }}" >> "$GITHUB_OUTPUT"
             echo "is_tag=false" >> "$GITHUB_OUTPUT"
+            echo "should_publish=${{ inputs.publish_release }}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Validate signing secrets
@@ -83,11 +90,11 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: gradle :app:testDebugUnitTest --tests "com.example.ExampleUnitTest" --no-daemon
+        run: gradle :app:testDebugUnitTest --tests "com.example.ExampleUnitTest" -PincludeSeedMusic=false --no-daemon
 
       - name: Run Robolectric tests (best-effort)
         continue-on-error: true
-        run: gradle :app:testDebugUnitTest --tests "com.example.ExampleRobolectricTest" --no-daemon
+        run: gradle :app:testDebugUnitTest --tests "com.example.ExampleRobolectricTest" -PincludeSeedMusic=false --no-daemon
 
       - name: Decode upload keystore
         env:
@@ -101,7 +108,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle assembleRelease bundleRelease --no-daemon
+          gradle assembleRelease bundleRelease -PincludeSeedMusic=false --no-daemon
 
       - name: Package release assets and SHA-256
         id: assets
@@ -128,7 +135,7 @@ jobs:
           retention-days: 30
 
       - name: Extract release notes from CHANGELOG.md
-        if: steps.meta.outputs.is_tag == 'true'
+        if: steps.meta.outputs.should_publish == 'true'
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
           VERSION_NO_V="${VERSION#v}"
@@ -164,9 +171,10 @@ jobs:
           PY
 
       - name: Publish GitHub Release
-        if: steps.meta.outputs.is_tag == 'true'
+        if: steps.meta.outputs.should_publish == 'true'
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ steps.meta.outputs.version }}
           name: "Flora ${{ steps.meta.outputs.version }}"
           body_path: release-notes.md
           generate_release_notes: true

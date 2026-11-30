@@ -17,6 +17,11 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    val includeSeedMusicProp = project.findProperty("includeSeedMusic")?.toString()?.toBooleanStrictOrNull()
+    val isGitHubActions = System.getenv("GITHUB_ACTIONS")?.equals("true", ignoreCase = true) == true
+    val includeSeedMusic = includeSeedMusicProp ?: !isGitHubActions
+    buildConfigField("boolean", "INCLUDE_SEED_MUSIC", includeSeedMusic.toString())
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

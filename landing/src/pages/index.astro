@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Navbar from '../components/Navbar.astro';
+import Hero from '../components/Hero.astro';
+import FeaturesGrid from '../components/FeaturesGrid.astro';
+import InteractiveEqualizerPreview from '../components/InteractiveEqualizerPreview.astro';
+import HerbariumShowcase from '../components/HerbariumShowcase.astro';
+import ScreenshotsGallery from '../components/ScreenshotsGallery.astro';
+import DownloadSection from '../components/DownloadSection.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<BaseLayout>
+  <Navbar />
+  <main>
+    <Hero />
+    <hr class="divider-rule" />
+    <FeaturesGrid />
+    <hr class="divider-rule" />
+    <InteractiveEqualizerPreview />
+    <hr class="divider-rule" />
+    <HerbariumShowcase />
+    <hr class="divider-rule" />
+    <ScreenshotsGallery />
+    <hr class="divider-rule" />
+    <DownloadSection />
+  </main>
+  <Footer />
+</BaseLayout>

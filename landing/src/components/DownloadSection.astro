@@ -1,0 +1,286 @@
+---
+import { FLORA_META, RELEASE_ASSETS } from '../data/flora';
+import BotanicalIcons from './BotanicalIcons.astro';
+---
+
+<section id="descargar" class="section-block">
+  <div class="container">
+    <div class="plate plate-framed download-plate">
+      <div class="download-grid">
+        <div class="download-copy">
+          <div class="dl-eyebrow-row">
+            <span class="eyebrow">LÁMINA VI · PUBLICACIÓN OFICIAL</span>
+            <span class="mono-badge accent">{FLORA_META.version}</span>
+            <span class="mono small-date">{FLORA_META.versionDate}</span>
+          </div>
+
+          <h2 class="section-title">Instala Flora en tu Android</h2>
+          <p class="section-subtitle">
+            Compilado con minificación R8 y reducción de recursos para ofrecer un paquete ligero, estable y completamente autónomo.
+          </p>
+
+          <div class="dl-cta-row">
+            <a
+              class="btn btn-primary"
+              href={FLORA_META.latestReleaseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <BotanicalIcons name="download" size={18} />
+              <span>Descargar desde GitHub Releases</span>
+            </a>
+            <a
+              class="btn btn-cobalt"
+              href={FLORA_META.pagesUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>Portal de Releases &amp; Changelog</span>
+              <BotanicalIcons name="arrow-up-right" size={17} />
+            </a>
+          </div>
+
+          <div class="privacy-specs">
+            <div class="spec-item card-specimen">
+              <span class="kicker-sage">PRIVACIDAD TOTAL</span>
+              <p>Sin permiso de Internet requerido para funcionar. Tus archivos, portadas y playlists nunca salen de tu dispositivo.</p>
+            </div>
+            <div class="spec-item card-specimen">
+              <span class="kicker-sage">ESPECIFICACIONES</span>
+              <p class="mono spec-mono">
+                {FLORA_META.packageId} · {FLORA_META.minAndroid} · {FLORA_META.targetSdk}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="download-panel card-specimen">
+          <div class="panel-head">
+            <span class="kicker-sage">ARTEFACTOS FIRMADOS</span>
+            <span class="mono panel-tag">{FLORA_META.version}</span>
+          </div>
+
+          <div class="assets-list">
+            {RELEASE_ASSETS.map((asset) => (
+              <a
+                class="asset-item"
+                href={asset.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <div>
+                  <strong class="mono">{asset.name}</strong>
+                  <span>{asset.kind} · {asset.note}</span>
+                </div>
+                <span class="asset-arrow" aria-hidden="true">
+                  <BotanicalIcons name="arrow-up-right" size={16} />
+                </span>
+              </a>
+            ))}
+          </div>
+
+          <div class="sha-panel">
+            <div class="sha-head">
+              <span class="mono">Verificación de integridad SHA-256</span>
+              <button id="copy-sha-btn" class="copy-btn" type="button">
+                <BotanicalIcons name="copy" size={14} />
+                <span id="copy-sha-label">Copiar</span>
+              </button>
+            </div>
+            <pre><code id="sha-cmd-text">{FLORA_META.shaCommand}</code></pre>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .download-plate {
+    padding: clamp(22px, 4vw, 40px);
+    background:
+      radial-gradient(circle at 86% 14%, rgba(213, 163, 66, 0.14), transparent 42%),
+      var(--paper-card);
+  }
+
+  .download-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: clamp(24px, 4vw, 40px);
+    align-items: start;
+  }
+
+  .dl-eyebrow-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .small-date {
+    font-size: 0.8rem;
+    color: var(--meta);
+  }
+
+  .dl-cta-row {
+    margin-top: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .privacy-specs {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .spec-item {
+    padding: 14px;
+    background: var(--paper);
+  }
+
+  .spec-item p {
+    margin: 5px 0 0;
+    font-size: 0.86rem;
+    color: var(--meta-strong);
+  }
+
+  .spec-mono {
+    font-size: 0.78rem !important;
+    word-break: break-word;
+    color: var(--ink) !important;
+  }
+
+  .download-panel {
+    padding: 18px;
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-tag {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--terracotta);
+  }
+
+  .assets-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .asset-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 3px 13px 3px 13px;
+    border: 1px solid color-mix(in srgb, var(--border-ink) 35%, transparent);
+    background: var(--paper-card);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 140ms ease, transform 140ms ease;
+  }
+
+  .asset-item:hover {
+    background: var(--sage-light);
+    transform: translateY(-1px);
+  }
+
+  .asset-item strong {
+    display: block;
+    font-size: 0.84rem;
+    color: var(--ink);
+  }
+
+  .asset-item span {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--meta);
+  }
+
+  .asset-arrow {
+    color: var(--cobalt);
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .sha-panel {
+    background: var(--code-bg);
+    border: 1px dashed color-mix(in srgb, var(--border-ink) 50%, transparent);
+    border-radius: 4px 14px 4px 14px;
+    padding: 12px;
+  }
+
+  .sha-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 0.74rem;
+    color: var(--meta);
+  }
+
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 4px 10px 4px 10px;
+    border: 1px solid color-mix(in srgb, var(--border-ink) 45%, transparent);
+    background: var(--paper-card);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .sha-panel pre {
+    margin: 0;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 920px) {
+    .download-grid,
+    .privacy-specs {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const copyBtn = document.getElementById('copy-sha-btn');
+    const copyLabel = document.getElementById('copy-sha-label');
+    const cmdText = document.getElementById('sha-cmd-text');
+
+    copyBtn?.addEventListener('click', async () => {
+      if (!cmdText || !copyLabel) return;
+      try {
+        await navigator.clipboard.writeText(cmdText.textContent || '');
+        copyLabel.textContent = 'Copiado';
+        setTimeout(() => {
+          copyLabel.textContent = 'Copiar';
+        }, 1600);
+      } catch (_) {
+        copyLabel.textContent = 'Manual';
+      }
+    });
+  })();
+</script>

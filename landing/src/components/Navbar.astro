@@ -1,0 +1,203 @@
+---
+import { FLORA_META } from '../data/flora';
+import BotanicalIcons from './BotanicalIcons.astro';
+
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#inicio" aria-label="Flora — Inicio">
+      <div class="brand-emblem">
+        <img src={`${base}images/flora-icon.jpg`} alt="Emblema de Flora" width="46" height="46" />
+      </div>
+      <div>
+        <span class="brand-kicker">HERBARIO MUSICAL</span>
+        <span class="brand-title font-display">{FLORA_META.appName}</span>
+      </div>
+    </a>
+
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="#caracteristicas">Características</a>
+      <a href="#ecualizador">Ecualizador</a>
+      <a href="#herbario">Herbario</a>
+      <a href="#capturas">Capturas</a>
+      <a href="#descargar">Descargar</a>
+    </nav>
+
+    <div class="header-actions">
+      <button
+        id="theme-toggle"
+        class="btn btn-outline theme-btn"
+        type="button"
+        aria-label="Cambiar entre tema Papel y Nocturno"
+      >
+        <span id="theme-icon-sun" class="theme-icon">
+          <BotanicalIcons name="sun" size={17} />
+        </span>
+        <span id="theme-icon-moon" class="theme-icon" hidden>
+          <BotanicalIcons name="moon" size={17} />
+        </span>
+        <span id="theme-label">Nocturno</span>
+      </button>
+
+      <a class="btn btn-primary cta-compact" href="#descargar">
+        <BotanicalIcons name="download" size={17} />
+        <span>APK {FLORA_META.version}</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    backdrop-filter: blur(8px);
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--border-ink) 32%, transparent);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: inherit;
+    flex-shrink: 0;
+  }
+
+  .brand-emblem {
+    width: 46px;
+    height: 46px;
+    border-radius: 3px 14px 3px 14px;
+    overflow: hidden;
+    border: 1.5px solid var(--border-ink);
+    box-shadow: 3px 3px 0 var(--shadow-paper);
+    background: var(--forest);
+  }
+
+  .brand-emblem img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .brand-kicker {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--sage);
+  }
+
+  .brand-title {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 0.95;
+  }
+
+  .main-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .main-nav a {
+    padding: 8px 12px;
+    border-radius: 3px 11px 3px 11px;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .main-nav a:hover {
+    background: var(--sage-light);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .theme-btn {
+    min-height: 42px;
+    padding: 8px 13px;
+    font-size: 0.84rem;
+  }
+
+  .cta-compact {
+    min-height: 42px;
+    padding: 8px 15px;
+    font-size: 0.86rem;
+  }
+
+  .theme-icon {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .theme-icon[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 960px) {
+    .main-nav {
+      display: none;
+    }
+  }
+
+  @media (max-width: 520px) {
+    #theme-label {
+      display: none;
+    }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const btn = document.getElementById('theme-toggle');
+    const sun = document.getElementById('theme-icon-sun');
+    const moon = document.getElementById('theme-icon-moon');
+    const label = document.getElementById('theme-label');
+
+    function syncUi() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      if (sun && moon && label) {
+        sun.hidden = !isDark;
+        moon.hidden = isDark;
+        label.textContent = isDark ? 'Papel' : 'Nocturno';
+      }
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#131f19' : '#f6efe0');
+    }
+
+    syncUi();
+
+    btn?.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try {
+        localStorage.setItem('flora_landing_theme', next);
+      } catch (_) {}
+      syncUi();
+    });
+  })();
+</script>

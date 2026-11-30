@@ -35,6 +35,9 @@ data class ScannedAudioCandidate(
   val codec: String = "AUDIO",
   val albumId: Long? = null,
   val hasCompleteMediaStoreMetadata: Boolean = false,
+  val fileNameWithExt: String = "",
+  val sizeBytes: Long = 0L,
+  val relativePath: String = "",
 )
 
 @Immutable
@@ -85,7 +88,7 @@ object AudioFolderScanner {
       )
     }
 
-    val deduplicated = candidates.distinctBy { it.uri }
+    val deduplicated = TrackIdentity.deduplicateCandidates(candidates)
     val groupedByFolder = deduplicated.groupBy { it.folderKey }
     val folders = groupedByFolder.mapNotNull { (folderKey, items) ->
       val qualifying = items.filter { it.durationMs > minDurationMs }
@@ -169,10 +172,12 @@ object AudioFolderScanner {
 
   private data class RawDocumentEntry(
     val uri: Uri,
+    val docId: String,
     val displayName: String,
     val folderName: String,
     val folderKey: String,
     val mimeType: String,
+    val sizeBytes: Long,
   )
 
   private suspend fun collectCandidatesFromSafTree(
@@ -224,10 +229,12 @@ object AudioFolderScanner {
               val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
               rawEntries += RawDocumentEntry(
                 uri = docUri,
+                docId = childId,
                 displayName = name,
                 folderName = folderName,
                 folderKey = folderKey,
                 mimeType = mime,
+                sizeBytes = sizeBytes.coerceAtLeast(0L),
               )
             }
           }
@@ -249,6 +256,9 @@ object AudioFolderScanner {
             folderKey = entry.folderKey,
             durationMs = durationMs,
             codec = guessCodecFromNameOrMime(entry.displayName, entry.mimeType),
+            fileNameWithExt = entry.displayName,
+            sizeBytes = entry.sizeBytes,
+            relativePath = TrackIdentity.extractRelativePathFromDocumentId(entry.docId).orEmpty(),
           )
         }
       }
@@ -295,6 +305,9 @@ object AudioFolderScanner {
               folderKey = folderKey,
               durationMs = durationMs,
               codec = guessCodecFromNameOrMime(file.name, ""),
+              fileNameWithExt = file.name,
+              sizeBytes = file.length().coerceAtLeast(0L),
+              relativePath = TrackIdentity.extractRelativePathFromFilePath(file.absolutePath).orEmpty(),
             )
           }
         }
@@ -315,6 +328,7 @@ object AudioFolderScanner {
       add(MediaStore.Audio.Media.ALBUM_ID)
       add(MediaStore.Audio.Media.DURATION)
       add(MediaStore.Audio.Media.MIME_TYPE)
+      add(MediaStore.Audio.Media.SIZE)
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         add(MediaStore.Audio.Media.RELATIVE_PATH)
         add(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME)
@@ -341,6 +355,7 @@ object AudioFolderScanner {
         val albumIdCol = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ID)
         val durCol = cursor.getColumnIndex(MediaStore.Audio.Media.DURATION)
         val mimeCol = cursor.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE)
+        val sizeCol = cursor.getColumnIndex(MediaStore.Audio.Media.SIZE)
         val relPathCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
           cursor.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
         } else -1
@@ -367,6 +382,7 @@ object AudioFolderScanner {
           val albumId = if (albumIdCol >= 0 && !cursor.isNull(albumIdCol)) cursor.getLong(albumIdCol) else null
           val duration = if (durCol >= 0) cursor.getLong(durCol) else 0L
           val mime = if (mimeCol >= 0) cursor.getString(mimeCol) ?: "" else ""
+          val sizeBytes = if (sizeCol >= 0 && !cursor.isNull(sizeCol)) cursor.getLong(sizeCol).coerceAtLeast(0L) else 0L
           val relPath = if (relPathCol >= 0) cursor.getString(relPathCol) ?: "" else ""
           val bucket = if (bucketCol >= 0) cursor.getString(bucketCol) ?: "" else ""
           val genre = if (genreCol >= 0) cursor.getString(genreCol)?.takeIf { it.isNotBlank() } else null
@@ -393,6 +409,9 @@ object AudioFolderScanner {
             codec = codec,
             albumId = albumId,
             hasCompleteMediaStoreMetadata = complete,
+            fileNameWithExt = displayName,
+            sizeBytes = sizeBytes,
+            relativePath = TrackIdentity.combineRelativePath(relPath, displayName).orEmpty(),
           )
         }
       }

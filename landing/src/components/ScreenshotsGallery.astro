@@ -1,0 +1,234 @@
+---
+import { SCREENSHOTS } from '../data/flora';
+
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+---
+
+<section id="capturas" class="section-block">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">LÁMINA V · CAPTURAS REALES EN ANDROID</span>
+        <h2 class="section-title">Un vistazo al cuaderno en movimiento</h2>
+        <p class="section-subtitle">
+          Desde Floración hasta el ecualizador de tallos: pulsa cualquier lámina para inspeccionar los detalles en tamaño completo.
+        </p>
+      </div>
+      <span class="mono-badge">Diseño adaptativo · Teléfono y Tablet</span>
+    </div>
+
+    <div class="shots-grid">
+      {SCREENSHOTS.map((shot) => {
+        const src = `${base}${shot.image.replace(/^\//, '')}`;
+        return (
+          <button
+            type="button"
+            class="shot-card card-specimen"
+            data-lightbox-src={src}
+            data-lightbox-title={shot.title}
+            data-lightbox-caption={shot.caption}
+            aria-label={`Ampliar captura: ${shot.title}`}
+          >
+            <div class="shot-media">
+              <img src={src} alt={`${shot.title} — ${shot.caption}`} loading="lazy" />
+            </div>
+            <div class="shot-meta">
+              <span class="kicker-sage">{shot.screenName}</span>
+              <strong class="font-editorial">{shot.title}</strong>
+              <p>{shot.caption}</p>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  </div>
+
+  <dialog id="shot-lightbox" class="shot-dialog" aria-labelledby="lb-title">
+    <div class="shot-dialog-card plate dark-surface">
+      <div class="lb-head">
+        <div>
+          <span class="lb-kicker">LÁMINA AMPLIADA</span>
+          <h3 id="lb-title" class="font-editorial"></h3>
+        </div>
+        <button id="lb-close" class="lb-close" type="button" aria-label="Cerrar vista ampliada">✕</button>
+      </div>
+      <img id="lb-img" src="" alt="" />
+      <p id="lb-caption"></p>
+    </div>
+  </dialog>
+</section>
+
+<style>
+  .shots-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .shot-card {
+    text-align: left;
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    transition: transform 160ms ease;
+    font-family: inherit;
+    color: inherit;
+  }
+
+  .shot-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .shot-media {
+    width: 100%;
+    aspect-ratio: 9 / 15;
+    overflow: hidden;
+    background: var(--forest-deep);
+    border-bottom: 1px solid color-mix(in srgb, var(--border-ink) 35%, transparent);
+  }
+
+  .shot-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }
+
+  .shot-meta {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .shot-meta strong {
+    font-size: 1.06rem;
+    font-weight: 600;
+  }
+
+  .shot-meta p {
+    margin: 2px 0 0;
+    font-size: 0.84rem;
+    color: var(--meta-strong);
+    line-height: 1.4;
+  }
+
+  .shot-dialog {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    max-width: min(520px, calc(100vw - 32px));
+    margin: auto;
+    overflow: visible;
+  }
+
+  .shot-dialog::backdrop {
+    background: rgba(12, 20, 15, 0.84);
+    backdrop-filter: blur(4px);
+  }
+
+  .shot-dialog-card {
+    background: var(--forest-deep);
+    color: #fffaf0;
+    border: 1.5px solid var(--gold);
+    padding: 18px;
+    box-shadow: 8px 10px 0 rgba(10, 18, 14, 0.65);
+  }
+
+  .lb-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .lb-kicker {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--gold-soft);
+  }
+
+  .lb-head h3 {
+    margin: 2px 0 0;
+    font-size: 1.2rem;
+  }
+
+  .lb-close {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--gold-soft);
+    background: var(--forest);
+    color: #fffaf0;
+    font-size: 1rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  #lb-img {
+    width: 100%;
+    max-height: 68vh;
+    object-fit: contain;
+    border-radius: 10px;
+    display: block;
+    margin: 0 auto;
+    background: #0d1712;
+  }
+
+  #lb-caption {
+    margin: 12px 0 0;
+    font-size: 0.88rem;
+    color: #d6e2d8;
+    text-align: center;
+  }
+
+  @media (max-width: 920px) {
+    .shots-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .shots-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const dialog = document.getElementById('shot-lightbox');
+    const lbImg = document.getElementById('lb-img');
+    const lbTitle = document.getElementById('lb-title');
+    const lbCaption = document.getElementById('lb-caption');
+    const closeBtn = document.getElementById('lb-close');
+
+    document.querySelectorAll('[data-lightbox-src]').forEach((card) => {
+      card.addEventListener('click', () => {
+        if (!dialog || !lbImg || !lbTitle || !lbCaption) return;
+        lbImg.src = card.getAttribute('data-lightbox-src') || '';
+        const title = card.getAttribute('data-lightbox-title') || '';
+        const caption = card.getAttribute('data-lightbox-caption') || '';
+        lbImg.alt = `${title} — ${caption}`;
+        lbTitle.textContent = title;
+        lbCaption.textContent = caption;
+        if (typeof dialog.showModal === 'function') {
+          dialog.showModal();
+        }
+      });
+    });
+
+    closeBtn?.addEventListener('click', () => dialog?.close());
+    dialog?.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+  })();
+</script>

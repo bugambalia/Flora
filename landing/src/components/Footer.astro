@@ -1,0 +1,90 @@
+---
+import { FLORA_META } from '../data/flora';
+import BotanicalIcons from './BotanicalIcons.astro';
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <span class="footer-leaf" aria-hidden="true">
+        <BotanicalIcons name="leaf" size={18} />
+      </span>
+      <div>
+        <strong class="font-display">{FLORA_META.appName} — {FLORA_META.tagline}</strong>
+        <p>100 % local, código abierto y libre de telemetría · Construido con Astro</p>
+      </div>
+    </div>
+
+    <div class="footer-links">
+      <a href={FLORA_META.repoUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={FLORA_META.releasesUrl} target="_blank" rel="noopener noreferrer">Releases</a>
+      <a href={FLORA_META.changelogUrl} target="_blank" rel="noopener noreferrer">CHANGELOG</a>
+      <a href={FLORA_META.pagesUrl} target="_blank" rel="noopener noreferrer">Portal Web</a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: 24px;
+    border-top: 1px solid color-mix(in srgb, var(--border-ink) 32%, transparent);
+    padding: 26px 0 40px;
+  }
+
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .footer-leaf {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 3px 12px 3px 12px;
+    border: 1px solid var(--border-ink);
+    background: var(--sage-light);
+    color: var(--forest);
+  }
+
+  html[data-theme='dark'] .footer-leaf {
+    color: var(--gold-soft);
+  }
+
+  .footer-brand strong {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .footer-brand p {
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    color: var(--meta);
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .footer-links a {
+    color: var(--cobalt);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .footer-links a:hover {
+    text-decoration: underline;
+  }
+</style>

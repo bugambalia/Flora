@@ -612,7 +612,11 @@ fun LibraryScreen(
               .padding(horizontal = 18.dp, vertical = 16.dp)
           ) {
             FloraDashedEmptyPlate(
-              message = "Sin canciones coincidentes."
+              message = if (uiState.tracks.isEmpty() && searchQuery.isBlank() && uiState.selectedSourcePath == null && selectedGenre == null) {
+                "Aún no hay música en tu biblioteca. Concede permiso de audio o importa archivos desde Ajustes."
+              } else {
+                "Sin canciones coincidentes."
+              }
             )
           }
         }

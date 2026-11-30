@@ -46,9 +46,13 @@ object LocalAudioImporter {
     context: Context,
     folder: DetectedFolderSource,
     existingUris: Set<String> = emptySet(),
+    duplicateIndex: TrackDuplicateIndex? = null,
   ): List<TrackEntity> = withContext(Dispatchers.IO) {
     val coverDir = File(context.filesDir, "imported_covers").apply { mkdirs() }
-    val pending = folder.qualifyingTracks.filter { it.uri !in existingUris }
+    val pending = folder.qualifyingTracks.filter { candidate ->
+      candidate.uri !in existingUris &&
+        duplicateIndex?.containsCandidate(candidate, folder.folderName) != true
+    }
     if (pending.isEmpty()) return@withContext emptyList()
 
     val semaphore = Semaphore(4)
@@ -73,6 +77,9 @@ object LocalAudioImporter {
               sourceFolder = folder.folderName,
               sourcePath = folder.folderKey,
               coverDir = coverDir,
+              rawFileNameWithExt = candidate.fileNameWithExt,
+              fileSizeBytes = candidate.sizeBytes,
+              relativePath = candidate.relativePath,
             )
           }
         }
@@ -84,11 +91,32 @@ object LocalAudioImporter {
     context: Context,
     uris: List<Uri>,
     existingUris: Set<String> = emptySet(),
+    duplicateIndex: TrackDuplicateIndex? = null,
     sourceFolder: String = "Importación Manual",
     sourcePath: String = "manual://picker",
   ): List<TrackEntity> = withContext(Dispatchers.IO) {
     val coverDir = File(context.filesDir, "imported_covers").apply { mkdirs() }
-    val pendingUris = uris.filter { it.toString() !in existingUris }
+    val pendingUris = uris
+      .distinctBy { it.toString() }
+      .filter { uri ->
+        val uriStr = uri.toString()
+        if (uriStr in existingUris) return@filter false
+        val mediaId = TrackIdentity.extractMediaStoreId(uriStr)
+        val relPath = TrackIdentity.extractRelativePathFromUri(uriStr)
+        val probeCandidate = ScannedAudioCandidate(
+          uri = uriStr,
+          displayName = "",
+          folderName = sourceFolder,
+          folderKey = sourcePath,
+          durationMs = 0L,
+          relativePath = relPath.orEmpty(),
+        )
+        if (mediaId != null || relPath != null) {
+          duplicateIndex?.containsCandidate(probeCandidate, sourceFolder) != true
+        } else {
+          true
+        }
+      }
     if (pendingUris.isEmpty()) return@withContext emptyList()
 
     val semaphore = Semaphore(4)
@@ -102,14 +130,17 @@ object LocalAudioImporter {
                 Intent.FLAG_GRANT_READ_URI_PERMISSION
               )
             }
-            val displayName = queryDisplayName(context, uri)
+            val (rawDisplayName, sizeBytes) = queryDisplayNameAndSize(context, uri)
+            val displayNameNoExt = rawDisplayName
               ?.substringBeforeLast('.')
+              ?.takeIf { it.isNotBlank() }
               ?: "Pista Local"
+            val relPath = TrackIdentity.extractRelativePathFromUri(uri.toString()).orEmpty()
 
             extractTrackEntity(
               context = context,
               uri = uri,
-              fallbackDisplayName = displayName,
+              fallbackDisplayName = displayNameNoExt,
               fallbackDurationMs = 0L,
               fallbackTitle = null,
               fallbackArtist = null,
@@ -123,6 +154,9 @@ object LocalAudioImporter {
               sourceFolder = sourceFolder,
               sourcePath = sourcePath,
               coverDir = coverDir,
+              rawFileNameWithExt = rawDisplayName.orEmpty(),
+              fileSizeBytes = sizeBytes,
+              relativePath = relPath,
             )
           }
         }
@@ -147,6 +181,9 @@ object LocalAudioImporter {
     sourceFolder: String,
     sourcePath: String,
     coverDir: File,
+    rawFileNameWithExt: String = "",
+    fileSizeBytes: Long = 0L,
+    relativePath: String = "",
   ): TrackEntity {
     var title = fallbackTitle ?: fallbackDisplayName
     var artist = fallbackArtist ?: "Artista Local"
@@ -262,6 +299,10 @@ object LocalAudioImporter {
       isBundled = false,
       sourceFolder = sourceFolder,
       sourcePath = sourcePath,
+      displayName = rawFileNameWithExt,
+      fileSizeBytes = fileSizeBytes,
+      relativePath = relativePath,
+      filePath = TrackIdentity.resolveCanonicalFilePath(uri.toString(), relativePath),
     )
   }
 
@@ -306,16 +347,24 @@ object LocalAudioImporter {
     }.getOrDefault(false)
   }
 
-  private fun queryDisplayName(context: Context, uri: Uri): String? {
+  private fun queryDisplayNameAndSize(context: Context, uri: Uri): Pair<String?, Long> {
     return runCatching {
-      context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-        ?.use { cursor ->
-          if (cursor.moveToFirst()) {
-            val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (idx >= 0) cursor.getString(idx) else null
-          } else null
-        }
-    }.getOrNull()
+      context.contentResolver.query(
+        uri,
+        arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+        null,
+        null,
+        null
+      )?.use { cursor ->
+        if (cursor.moveToFirst()) {
+          val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+          val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+          val name = if (nameIdx >= 0) cursor.getString(nameIdx) else null
+          val size = if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) cursor.getLong(sizeIdx).coerceAtLeast(0L) else 0L
+          name to size
+        } else null to 0L
+      } ?: (null to 0L)
+    }.getOrDefault(null to 0L)
   }
 
   private fun guessCodec(context: Context, uri: Uri): String {

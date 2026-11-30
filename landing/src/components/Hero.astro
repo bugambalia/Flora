@@ -1,0 +1,373 @@
+---
+import { FLORA_META, HERO_METRICS, SCREENSHOTS } from '../data/flora';
+import BotanicalIcons from './BotanicalIcons.astro';
+
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const previewScreens = [
+  SCREENSHOTS[0],
+  SCREENSHOTS[1],
+  SCREENSHOTS[2],
+  SCREENSHOTS[5],
+];
+---
+
+<section id="inicio" class="hero-section">
+  <div class="container">
+    <div class="plate plate-framed hero-plate reveal">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="hero-badges">
+            <span class="eyebrow">LÁMINA I · REPRODUCTOR MUSICAL BOTÁNICO</span>
+            <span class="mono-badge accent">{FLORA_META.version}</span>
+            <span class="mono-badge">{FLORA_META.minAndroid}</span>
+          </div>
+
+          <h1 class="hero-title font-display">
+            Tu fonoteca local, prensada como un <em>herbario vivo</em>.
+          </h1>
+
+          <p class="hero-lead">
+            <strong>Flora</strong> transforma la música almacenada en tu Android en una colección botánica ilustrada: motor
+            <strong>Media3 / ExoPlayer</strong> con reproducción <em>gapless</em> y <em>crossfade</em>, ecualizador visual de tallos,
+            análisis espectral FFT, letras <code>.lrc</code> y paletas camaleón extraídas de cada carátula.
+          </p>
+
+          <div class="hero-quote card-specimen">
+            <span class="quote-seal" aria-hidden="true">FL</span>
+            <p class="font-editorial">
+              «Sin cuentas, sin nube ni telemetría. Cada disco florece sobre papel cálido, tinta de bosque y oro suave.»
+            </p>
+          </div>
+
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="#descargar">
+              <BotanicalIcons name="download" size={18} />
+              <span>Descargar APK ({FLORA_META.version})</span>
+            </a>
+            <a class="btn btn-forest" href="#herbario">
+              <BotanicalIcons name="herbarium" size={18} />
+              <span>Explorar herbario</span>
+            </a>
+            <a
+              class="btn btn-outline"
+              href={FLORA_META.repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <BotanicalIcons name="github" size={18} />
+              <span>Código fuente</span>
+            </a>
+          </div>
+
+          <dl class="metrics-strip">
+            {HERO_METRICS.map((item) => (
+              <div class="metric-cell">
+                <dt>{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div class="hero-showcase">
+          <div class="phone-stage">
+            <div class="phone-frame" role="region" aria-label="Vista previa interactiva de Flora en Android">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <div class="phone-screen-wrap">
+                {previewScreens.map((shot, idx) => (
+                  <img
+                    src={`${base}${shot.image.replace(/^\//, '')}`}
+                    alt={`${shot.title}: ${shot.caption}`}
+                    class:list={['phone-screen-img', { active: idx === 0 }]}
+                    data-hero-screen={shot.id}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div class="phone-caption-card card-specimen">
+              <span class="kicker-sage" id="hero-screen-kicker">{previewScreens[0].screenName}</span>
+              <p id="hero-screen-caption">{previewScreens[0].caption}</p>
+            </div>
+
+            <div class="phone-tabs" role="tablist" aria-label="Cambiar pantalla mostrada en el teléfono">
+              {previewScreens.map((shot, idx) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class:list={['phone-tab', { active: idx === 0 }]}
+                  aria-selected={idx === 0 ? 'true' : 'false'}
+                  data-hero-tab={shot.id}
+                  data-screen-name={shot.screenName}
+                  data-screen-caption={shot.caption}
+                >
+                  {shot.title.split(' ')[0]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero-section {
+    padding: 28px 0 24px;
+  }
+
+  .hero-plate {
+    padding: clamp(22px, 4vw, 40px);
+    background:
+      radial-gradient(circle at 18% 12%, rgba(184, 68, 44, 0.08), transparent 44%),
+      radial-gradient(circle at 86% 80%, rgba(213, 163, 66, 0.12), transparent 45%),
+      var(--paper-card);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: clamp(24px, 4vw, 48px);
+    align-items: center;
+  }
+
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .hero-title {
+    margin: 0 0 16px;
+    font-size: clamp(2.35rem, 4.8vw, 3.85rem);
+    font-weight: 700;
+    line-height: 0.98;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .hero-title em {
+    color: var(--terracotta);
+    font-style: italic;
+  }
+
+  .hero-lead {
+    margin: 0 0 20px;
+    font-size: 1.05rem;
+    color: var(--meta-strong);
+    max-width: 58ch;
+  }
+
+  .hero-lead code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--code-bg);
+    border: 1px solid color-mix(in srgb, var(--border-ink) 25%, transparent);
+  }
+
+  .hero-quote {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 16px;
+    margin-bottom: 22px;
+    background: var(--paper);
+  }
+
+  .hero-quote p {
+    margin: 0;
+    font-style: italic;
+    font-size: 0.94rem;
+    color: var(--ink);
+  }
+
+  .quote-seal {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 3px 10px 3px 10px;
+    background: var(--terracotta);
+    color: var(--cream);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 700;
+    font-style: italic;
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+  }
+
+  .hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+
+  .metrics-strip {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding-top: 18px;
+    border-top: 1px dotted color-mix(in srgb, var(--border-ink) 40%, transparent);
+  }
+
+  .metric-cell dt {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sage);
+  }
+
+  .metric-cell dd {
+    margin: 3px 0 0;
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* Phone Showcase */
+  .phone-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .phone-frame {
+    position: relative;
+    width: min(286px, 100%);
+    aspect-ratio: 9 / 19.3;
+    border: 8px solid var(--ink);
+    border-radius: 34px;
+    background: var(--forest-deep);
+    box-shadow: 8px 10px 0 var(--shadow-paper);
+    overflow: hidden;
+  }
+
+  .phone-notch {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 66px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--ink);
+    z-index: 4;
+  }
+
+  .phone-screen-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .phone-screen-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 220ms ease;
+    pointer-events: none;
+  }
+
+  .phone-screen-img.active {
+    opacity: 1;
+  }
+
+  .phone-caption-card {
+    width: min(320px, 100%);
+    padding: 11px 14px;
+    text-align: center;
+    background: var(--paper);
+  }
+
+  .phone-caption-card p {
+    margin: 3px 0 0;
+    font-size: 0.82rem;
+    color: var(--meta-strong);
+    line-height: 1.4;
+  }
+
+  .phone-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .phone-tab {
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: 3px 11px 3px 11px;
+    border: 1px solid color-mix(in srgb, var(--border-ink) 50%, transparent);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .phone-tab.active {
+    background: var(--terracotta);
+    border-color: var(--terracotta);
+    color: var(--cream);
+  }
+
+  @media (max-width: 960px) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .metrics-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const tabs = document.querySelectorAll('[data-hero-tab]');
+    const screens = document.querySelectorAll('[data-hero-screen]');
+    const kickerEl = document.getElementById('hero-screen-kicker');
+    const captionEl = document.getElementById('hero-screen-caption');
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const targetId = tab.getAttribute('data-hero-tab');
+        const screenName = tab.getAttribute('data-screen-name') || '';
+        const screenCaption = tab.getAttribute('data-screen-caption') || '';
+
+        tabs.forEach((t) => {
+          const isMatch = t === tab;
+          t.classList.toggle('active', isMatch);
+          t.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        });
+
+        screens.forEach((img) => {
+          img.classList.toggle('active', img.getAttribute('data-hero-screen') === targetId);
+        });
+
+        if (kickerEl) kickerEl.textContent = screenName;
+        if (captionEl) captionEl.textContent = screenCaption;
+      });
+    });
+  })();
+</script>

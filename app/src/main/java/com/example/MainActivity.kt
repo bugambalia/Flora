@@ -591,10 +591,13 @@ private fun HerbariumRootApp(viewModel: HerbariumViewModel) {
                           val current = uiState.playbackState.currentTrack
                           if (current != null) {
                             viewModel.togglePlayPause()
+                            showNowPlaying = true
                           } else if (uiState.tracks.isNotEmpty()) {
                             viewModel.playTrackFromList(uiState.tracks, 0, "Lámina del Día")
+                            showNowPlaying = true
+                          } else {
+                            navigateToTab(LibraryRoute)
                           }
-                          showNowPlaying = true
                         },
                         onOpenPlaylist = { pl ->
                           selectedPlaylistId = pl.playlist.id

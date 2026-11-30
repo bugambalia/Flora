@@ -1,0 +1,146 @@
+---
+import { FLORA_FEATURES } from '../data/flora';
+import BotanicalIcons from './BotanicalIcons.astro';
+---
+
+<section id="caracteristicas" class="section-block">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">LÁMINA II · ARQUITECTURA Y CAPACIDADES</span>
+        <h2 class="section-title">Diseñado para escuchar sin fricciones</h2>
+        <p class="section-subtitle">
+          Cada pantalla combina ingeniería de audio nativa en Android con la calma visual de un cuaderno de campo botánico.
+        </p>
+      </div>
+      <span class="mono-badge">Kotlin · Jetpack Compose · Material 3</span>
+    </div>
+
+    <div class="features-grid">
+      {FLORA_FEATURES.map((feat) => (
+        <article class="card-specimen feature-card">
+          <div class="feature-top">
+            <span class="feature-icon" aria-hidden="true">
+              <BotanicalIcons name={feat.icon} size={22} />
+            </span>
+            <span class="mono feature-num">{feat.numeral}</span>
+          </div>
+
+          <span class="kicker-sage">{feat.kicker}</span>
+          <h3 class="feature-title font-editorial">{feat.title}</h3>
+          <p class="feature-desc">{feat.description}</p>
+
+          <ul class="feature-list">
+            {feat.highlights.map((item) => (
+              <li>
+                <span class="list-check" aria-hidden="true">
+                  <BotanicalIcons name="check" size={14} />
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .feature-card {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: transform 160ms ease;
+  }
+
+  .feature-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .feature-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .feature-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 3px 13px 3px 13px;
+    background: var(--sage-light);
+    border: 1px solid color-mix(in srgb, var(--border-ink) 45%, transparent);
+    color: var(--forest);
+  }
+
+  html[data-theme='dark'] .feature-icon {
+    color: var(--gold-soft);
+  }
+
+  .feature-num {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--terracotta);
+  }
+
+  .feature-title {
+    margin: 0;
+    font-size: 1.24rem;
+    font-weight: 600;
+    line-height: 1.22;
+    color: var(--ink);
+  }
+
+  .feature-desc {
+    margin: 0 0 6px;
+    font-size: 0.93rem;
+    color: var(--meta-strong);
+  }
+
+  .feature-list {
+    list-style: none;
+    margin: auto 0 0;
+    padding: 12px 0 0;
+    border-top: 1px dotted color-mix(in srgb, var(--border-ink) 35%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 0.86rem;
+    color: var(--ink);
+  }
+
+  .feature-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .list-check {
+    flex-shrink: 0;
+    margin-top: 3px;
+    color: var(--terracotta);
+    display: inline-flex;
+  }
+
+  @media (max-width: 980px) {
+    .features-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .features-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

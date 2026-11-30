@@ -1,0 +1,429 @@
+---
+import { BOTANICAL_SPECIES, PLAYER_THEMES } from '../data/flora';
+
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const initialSpecies = BOTANICAL_SPECIES[0];
+---
+
+<section id="herbario" class="section-block">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">LÁMINA IV · HERBARIO INTERACTIVO Y PALETAS</span>
+        <h2 class="section-title">Ocho especímenes que florecen con tu escucha</h2>
+        <p class="section-subtitle">
+          Cada género musical y hábito de reproducción desbloquea una ficha anatómica ilustrada con notas de campo, coordenadas y lámina dedicada.
+        </p>
+      </div>
+      <span class="mono-badge">8 especies · 12 temas de reproductor</span>
+    </div>
+
+    <div class="herbarium-selector" role="tablist" aria-label="Seleccionar especie del herbario">
+      {BOTANICAL_SPECIES.map((sp, idx) => (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          class:list={['species-pill', { active: idx === 0 }]}
+          data-species-btn={sp.id}
+          data-common={sp.commonName}
+          data-scientific={sp.scientificName}
+          data-family={sp.family}
+          data-region={sp.region}
+          data-coords={sp.coordinates}
+          data-ph={sp.soilPh}
+          data-humidity={sp.humidity}
+          data-genres={sp.genres.join(' · ')}
+          data-unlock={sp.unlockHint}
+          data-desc={sp.description}
+          data-note={sp.audioNote}
+          data-accent={sp.accentHex}
+          data-image={`${base}${sp.image.replace(/^\//, '')}`}
+        >
+          <span class="species-dot" style={`background:${sp.accentHex};`} aria-hidden="true"></span>
+          <span>{sp.commonName}</span>
+        </button>
+      ))}
+    </div>
+
+    <article class="plate plate-framed specimen-plate" aria-live="polite">
+      <div class="specimen-grid">
+        <div class="specimen-media">
+          <div class="specimen-frame" id="sp-frame" style={`border-color: ${initialSpecies.accentHex};`}>
+            <img
+              id="sp-image"
+              src={`${base}${initialSpecies.image.replace(/^\//, '')}`}
+              alt={`Lámina botánica de ${initialSpecies.commonName}`}
+              loading="lazy"
+            />
+          </div>
+          <div class="specimen-coords mono">
+            <span id="sp-coords">{initialSpecies.coordinates}</span>
+            <span>·</span>
+            <span id="sp-ph">{initialSpecies.soilPh}</span>
+            <span>·</span>
+            <span id="sp-humidity">{initialSpecies.humidity}</span>
+          </div>
+        </div>
+
+        <div class="specimen-details">
+          <div class="specimen-meta-top">
+            <span class="eyebrow" id="sp-family">FAMILIA {initialSpecies.family.toUpperCase()}</span>
+            <span class="mono-badge" id="sp-genres">{initialSpecies.genres.join(' · ')}</span>
+          </div>
+
+          <h3 class="specimen-title font-display" id="sp-common">{initialSpecies.commonName}</h3>
+          <p class="specimen-latin font-editorial" id="sp-scientific">{initialSpecies.scientificName}</p>
+          <p class="specimen-region" id="sp-region">Región nativa: {initialSpecies.region}</p>
+
+          <p class="specimen-desc" id="sp-desc">{initialSpecies.description}</p>
+
+          <div class="specimen-notes">
+            <div class="note-box card-specimen">
+              <span class="kicker-sage">CRITERIO DE FLORACIÓN</span>
+              <p id="sp-unlock">{initialSpecies.unlockHint}</p>
+            </div>
+            <div class="note-box card-specimen">
+              <span class="kicker-sage">RESEÑA SONORA</span>
+              <p id="sp-note">{initialSpecies.audioNote}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <div class="themes-band">
+      <div class="themes-head">
+        <div>
+          <span class="kicker-sage">MODO CAMALEÓN Y COLECCIÓN CURADA</span>
+          <h3 class="themes-title font-editorial">12 láminas visuales para «Ahora suena»</h3>
+        </div>
+        <p class="themes-copy">
+          Extrae colores automáticamente de cada carátula con <code>AndroidX Palette</code> o fija tu lámina botánica favorita.
+        </p>
+      </div>
+
+      <div class="themes-grid">
+        {PLAYER_THEMES.map((theme) => (
+          <figure class="theme-tile card-specimen">
+            <div class="theme-art">
+              <img
+                src={`${base}${theme.image.replace(/^\//, '')}`}
+                alt={`Lámina ${theme.name}`}
+                loading="lazy"
+              />
+              <div class="theme-swatches" aria-hidden="true">
+                <i style={`background:${theme.forestHex};`}></i>
+                <i style={`background:${theme.glowHex};`}></i>
+                <i style={`background:${theme.accentHex};`}></i>
+              </div>
+            </div>
+            <figcaption>
+              <strong class="font-editorial">{theme.name}</strong>
+              <span>{theme.subtitle}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .herbarium-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .species-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 7px 14px;
+    border-radius: 3px 14px 3px 14px;
+    border: 1px solid color-mix(in srgb, var(--border-ink) 50%, transparent);
+    background: var(--paper-card);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+  }
+
+  .species-pill:hover {
+    transform: translateY(-1px);
+    background: var(--sage-light);
+  }
+
+  .species-pill.active {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: var(--cream);
+  }
+
+  .species-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 250, 240, 0.7);
+  }
+
+  .specimen-plate {
+    padding: clamp(20px, 3.5vw, 32px);
+  }
+
+  .specimen-grid {
+    display: grid;
+    grid-template-columns: 0.85fr 1.15fr;
+    gap: clamp(20px, 3.5vw, 36px);
+    align-items: center;
+  }
+
+  .specimen-frame {
+    border-radius: 4px 22px 4px 22px;
+    border: 3px solid var(--terracotta);
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    box-shadow: 4px 5px 0 var(--shadow-paper);
+    background: var(--paper-warm);
+  }
+
+  .specimen-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .specimen-coords {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    color: var(--meta);
+  }
+
+  .specimen-meta-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .specimen-title {
+    margin: 8px 0 2px;
+    font-size: clamp(1.9rem, 3.2vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.04;
+  }
+
+  .specimen-latin {
+    margin: 0;
+    font-style: italic;
+    font-size: 1.05rem;
+    color: var(--terracotta);
+  }
+
+  .specimen-region {
+    margin: 6px 0 14px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--sage);
+  }
+
+  .specimen-desc {
+    margin: 0 0 18px;
+    font-size: 0.96rem;
+    color: var(--meta-strong);
+  }
+
+  .specimen-notes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .note-box {
+    padding: 13px 15px;
+    background: var(--paper);
+  }
+
+  .note-box p {
+    margin: 4px 0 0;
+    font-size: 0.86rem;
+    color: var(--ink);
+  }
+
+  /* 12 Themes Strip */
+  .themes-band {
+    margin-top: 38px;
+  }
+
+  .themes-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .themes-title {
+    margin: 4px 0 0;
+    font-size: 1.45rem;
+    font-weight: 600;
+  }
+
+  .themes-copy {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--meta-strong);
+  }
+
+  .themes-copy code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--code-bg);
+  }
+
+  .themes-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .theme-tile {
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .theme-art {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: var(--paper-warm);
+  }
+
+  .theme-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .theme-swatches {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    display: flex;
+    gap: 3px;
+    padding: 3px 5px;
+    border-radius: 999px;
+    background: rgba(23, 48, 38, 0.82);
+  }
+
+  .theme-swatches i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 250, 240, 0.65);
+    display: block;
+  }
+
+  .theme-tile figcaption {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .theme-tile strong {
+    font-size: 0.84rem;
+    line-height: 1.2;
+  }
+
+  .theme-tile span {
+    font-size: 0.72rem;
+    color: var(--meta);
+    line-height: 1.25;
+  }
+
+  @media (max-width: 1040px) {
+    .themes-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 820px) {
+    .specimen-grid,
+    .specimen-notes {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .themes-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    const pills = document.querySelectorAll('[data-species-btn]');
+    const frame = document.getElementById('sp-frame');
+    const img = document.getElementById('sp-image');
+    const coords = document.getElementById('sp-coords');
+    const ph = document.getElementById('sp-ph');
+    const humidity = document.getElementById('sp-humidity');
+    const family = document.getElementById('sp-family');
+    const genres = document.getElementById('sp-genres');
+    const common = document.getElementById('sp-common');
+    const scientific = document.getElementById('sp-scientific');
+    const region = document.getElementById('sp-region');
+    const desc = document.getElementById('sp-desc');
+    const unlock = document.getElementById('sp-unlock');
+    const note = document.getElementById('sp-note');
+
+    pills.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pills.forEach((p) => {
+          const active = p === btn;
+          p.classList.toggle('active', active);
+          p.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        const accent = btn.getAttribute('data-accent') || '#B8442C';
+        const commonName = btn.getAttribute('data-common') || '';
+
+        if (frame) frame.style.borderColor = accent;
+        if (img) {
+          img.src = btn.getAttribute('data-image') || '';
+          img.alt = `Lámina botánica de ${commonName}`;
+        }
+        if (coords) coords.textContent = btn.getAttribute('data-coords') || '';
+        if (ph) ph.textContent = btn.getAttribute('data-ph') || '';
+        if (humidity) humidity.textContent = btn.getAttribute('data-humidity') || '';
+        if (family) family.textContent = `FAMILIA ${(btn.getAttribute('data-family') || '').toUpperCase()}`;
+        if (genres) genres.textContent = btn.getAttribute('data-genres') || '';
+        if (common) common.textContent = commonName;
+        if (scientific) scientific.textContent = btn.getAttribute('data-scientific') || '';
+        if (region) region.textContent = `Región nativa: ${btn.getAttribute('data-region') || ''}`;
+        if (desc) desc.textContent = btn.getAttribute('data-desc') || '';
+        if (unlock) unlock.textContent = btn.getAttribute('data-unlock') || '';
+        if (note) note.textContent = btn.getAttribute('data-note') || '';
+      });
+    });
+  })();
+</script>

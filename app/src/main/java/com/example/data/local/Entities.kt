@@ -7,13 +7,20 @@ import androidx.room.Index
 import androidx.room.Junction
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import com.example.audio.TrackIdentity
 import com.example.data.model.AudioTrack
 import com.example.data.model.BotanicalProgress
 import com.example.data.model.BotanicalSpeciesId
 import com.example.data.model.Playlist
 import com.example.data.model.PlaylistWithTracks
 
-@Entity(tableName = "tracks")
+@Entity(
+  tableName = "tracks",
+  indices = [
+    Index(value = ["uri"], unique = true),
+    Index(value = ["filePath"], unique = true),
+  ]
+)
 data class TrackEntity(
   @PrimaryKey(autoGenerate = true) val id: Long = 0,
   val uri: String,
@@ -34,6 +41,10 @@ data class TrackEntity(
   val sourcePath: String = "herbarium://bundled",
   val dateAdded: Long = System.currentTimeMillis(),
   val lyrics: String? = null,
+  val displayName: String = "",
+  val fileSizeBytes: Long = 0L,
+  val relativePath: String = "",
+  val filePath: String = TrackIdentity.resolveCanonicalFilePath(uri, relativePath),
 ) {
   fun toDomain(): AudioTrack = AudioTrack(
     id = id,
